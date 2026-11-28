@@ -1,0 +1,99 @@
+name: Tes1 Build OpenWrt v25.12.6 MIR3G NAND+SPI Aktif
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      OPENWRT_TAG: v25.12.6
+      CUSTOM_DIR: xiaomi-mir3g/openwrt-v25.12.6
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify custom files
+        shell: bash
+        run: |
+          set -euo pipefail
+          for file in \
+            "$CUSTOM_DIR/.config" \
+            "$CUSTOM_DIR/mt7621_xiaomi_mi-router-3g.dts" \
+            "$CUSTOM_DIR/mt7621.mk"; do
+            test -f "$file" || {
+              echo "Missing: $file"
+              exit 1
+            }
+          done
+
+      - name: Install dependencies
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential clang flex bison g++ gawk gcc-multilib g++-multilib \
+            gettext git libncurses-dev libssl-dev python3-setuptools rsync \
+            swig time unzip uuid-dev zlib1g-dev file wget \
+            libelf-dev ecj fastjar java-propose-classpath
+
+      - name: Clone OpenWrt
+        run: |
+          git clone --depth 1 --branch "$OPENWRT_TAG" \
+            https://github.com/openwrt/openwrt.git openwrt
+
+      - name: Apply custom files
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$CUSTOM_DIR/.config" openwrt/.config
+          cp "$CUSTOM_DIR/mt7621_xiaomi_mi-router-3g.dts" \
+            openwrt/target/linux/ramips/dts/mt7621_xiaomi_mi-router-3g.dts
+          cp "$CUSTOM_DIR/mt7621.mk" \
+            openwrt/target/linux/ramips/image/mt7621.mk
+
+      - name: Update and install feeds
+        working-directory: openwrt
+        run: |
+          ./scripts/feeds update -a
+          ./scripts/feeds install -a
+
+      - name: Run make defconfig
+        working-directory: openwrt
+        run: make defconfig
+
+      - name: Preserve and verify configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum openwrt/.config > openwrt-config.sha256
+          sha256sum --check openwrt-config.sha256
+
+      - name: Download sources
+        working-directory: openwrt
+        run: make download -j"$(nproc)"
+
+      - name: Prevent configuration drift
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum --check openwrt-config.sha256
+
+      - name: Build firmware
+        working-directory: openwrt
+        run: |
+          make -j"$(nproc)" FORCE_UNSAFE_CONFIGURE=1 ||
+            make -j1 V=s FORCE_UNSAFE_CONFIGURE=1
+
+      - name: Upload firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenWrt-v25.12.6-Xiaomi-Mi-Router-3G
+          path: openwrt/bin/targets/
+          if-no-files-found: error
+          retention-days: 14
