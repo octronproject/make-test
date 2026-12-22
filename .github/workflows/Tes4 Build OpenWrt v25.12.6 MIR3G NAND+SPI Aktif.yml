@@ -63,7 +63,8 @@ jobs:
             exit 1
           }
           sed -i '/^CONFIG_MTD_NAND_MT7621=/d; /^# CONFIG_MTD_NAND_MT7621 is not set/d' "$KCFG"
-          echo "CONFIG_MTD_NAND_MT7621=m" >> "$KCFG"
+          sed -i '/^CONFIG_MTD_NAND_MTK_BMT=/d; /^# CONFIG_MTD_NAND_MTK_BMT is not set/d' "$KCFG"
+          printf 'CONFIG_MTD_NAND_MT7621=y\nCONFIG_MTD_NAND_MTK_BMT=y\n' >> "$KCFG"
 
           sed -i '/^CONFIG_BUSYBOX_CUSTOM=/d; /^# CONFIG_BUSYBOX_CUSTOM is not set/d; /^CONFIG_BUSYBOX_CONFIG_DEVMEM=/d; /^# CONFIG_BUSYBOX_CONFIG_DEVMEM is not set/d' openwrt/.config
           printf 'CONFIG_BUSYBOX_CUSTOM=y\nCONFIG_BUSYBOX_CONFIG_DEVMEM=y\n' >> openwrt/.config
@@ -84,7 +85,8 @@ jobs:
           set -euo pipefail
           sha256sum openwrt/.config > openwrt-config.sha256
           sha256sum --check openwrt-config.sha256
-          grep -E '^CONFIG_MTD_NAND_MT7621=' openwrt/target/linux/ramips/mt7621/config-6.12
+          grep -E '^CONFIG_MTD_NAND_MT7621=y$' openwrt/target/linux/ramips/mt7621/config-6.12
+          grep -E '^CONFIG_MTD_NAND_MTK_BMT=y$' openwrt/target/linux/ramips/mt7621/config-6.12
 
       - name: Download sources
         working-directory: openwrt
