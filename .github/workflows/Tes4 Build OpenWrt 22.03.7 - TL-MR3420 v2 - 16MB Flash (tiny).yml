@@ -116,6 +116,7 @@ jobs:
           CONFIG_TARGET_ath79=y
           CONFIG_TARGET_ath79_tiny=y
           CONFIG_TARGET_ath79_tiny_DEVICE_tplink_tl-mr3420-v2=y
+          CONFIG_KERNEL_SWAP=y
           EOF
 
           make defconfig
