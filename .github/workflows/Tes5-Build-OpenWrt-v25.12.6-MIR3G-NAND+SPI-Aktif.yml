@@ -45,7 +45,7 @@ jobs:
       - name: Clone OpenWrt
         run: |
           git clone --depth 1 --branch "$OPENWRT_TAG" \
-            https://github.com openwrt
+            https://github.com/openwrt/openwrt.git openwrt
 
       - name: Apply custom files and enable raw NAND (without NMBM)
         shell: bash
