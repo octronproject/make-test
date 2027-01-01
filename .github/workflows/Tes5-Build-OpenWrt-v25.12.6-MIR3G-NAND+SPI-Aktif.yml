@@ -1,4 +1,4 @@
-name: Tes4 Build OpenWrt v25.12.6 MIR3G NAND+SPI Aktif
+name: Tes5 Build OpenWrt v25.12.6 MIR3G NAND+SPI Aktif
 
 on:
   workflow_dispatch:
@@ -161,7 +161,7 @@ jobs:
       - name: Upload firmware
         uses: actions/upload-artifact@v4
         with:
-          name: Tes4-Build-OpenWrt-v25.12.6-MIR3G-NAND+SPI-Aktif
+          name: Tes5-Build-OpenWrt-v25.12.6-MIR3G-NAND+SPI-Aktif
           path: openwrt/bin/targets/
           if-no-files-found: error
           retention-days: 14
